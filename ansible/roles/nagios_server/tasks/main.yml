@@ -72,6 +72,7 @@
     make install-webconf
   args:
     creates: /usr/local/nagios/bin/nagios
+  notify: Restart apache2
 
 - name: Enable Apache2 rewrite and cgi modules
   ansible.builtin.command: "a2enmod {{ item }}"

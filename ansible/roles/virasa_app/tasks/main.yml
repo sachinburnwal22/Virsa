@@ -19,7 +19,6 @@
   ansible.builtin.command: docker compose up -d --build
   args:
     chdir: "{{ app_dir }}"
-  become_user: "{{ ansible_user }}"
   register: compose_output
   changed_when: "'Started' in compose_output.stderr or 'Built' in compose_output.stderr or 'Created' in compose_output.stderr"
 

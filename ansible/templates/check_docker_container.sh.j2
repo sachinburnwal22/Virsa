@@ -8,8 +8,10 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 2
 fi
 
+{% raw %}
 STATUS=$(docker inspect --format '{{.State.Status}}' "$CONTAINER" 2>/dev/null || echo "missing")
 HEALTH=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$CONTAINER" 2>/dev/null || echo "unknown")
+{% endraw %}
 
 if [ "$STATUS" != "running" ]; then
   echo "CRITICAL - Container $CONTAINER status is '$STATUS'"
