@@ -1,0 +1,133 @@
+---
+- name: Install Nagios Core build dependencies, Apache2, PHP, and Nagios plugins
+  ansible.builtin.apt:
+    name:
+      - autoconf
+      - gcc
+      - libc6
+      - make
+      - wget
+      - unzip
+      - apache2
+      - apache2-utils
+      - php
+      - libapache2-mod-php
+      - libgd-dev
+      - libssl-dev
+      - nagios-plugins
+      - nagios-plugins-basic
+      - nagios-plugins-standard
+      - nagios-nrpe-plugin
+    state: present
+    update_cache: true
+
+- name: Create nagios user
+  ansible.builtin.user:
+    name: nagios
+    system: true
+    shell: /bin/false
+
+- name: Create nagcmd group
+  ansible.builtin.group:
+    name: nagcmd
+    state: present
+
+- name: Add nagios and www-data users to nagcmd group
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: nagcmd
+    append: true
+  loop:
+    - nagios
+    - www-data
+
+- name: Check if Nagios Core binary is already installed
+  ansible.builtin.stat:
+    path: /usr/local/nagios/bin/nagios
+  register: nagios_bin
+
+- name: Download Nagios Core source tarball
+  ansible.builtin.get_url:
+    url: "https://assets.nagios.com/downloads/nagioscore/releases/nagios-{{ nagios_core_version }}.tar.gz"
+    dest: "/tmp/nagios-{{ nagios_core_version }}.tar.gz"
+    mode: "0644"
+  when: not nagios_bin.stat.exists
+
+- name: Extract Nagios Core source tarball
+  ansible.builtin.unarchive:
+    src: "/tmp/nagios-{{ nagios_core_version }}.tar.gz"
+    dest: /tmp
+    remote_src: true
+  when: not nagios_bin.stat.exists
+
+- name: Compile and install Nagios Core
+  ansible.builtin.shell: |
+    cd /tmp/nagios-{{ nagios_core_version }}
+    ./configure --with-httpd-conf=/etc/apache2/sites-enabled --with-command-group=nagcmd
+    make all
+    make install
+    make install-daemoninit
+    make install-commandmode
+    make install-config
+    make install-webconf
+  args:
+    creates: /usr/local/nagios/bin/nagios
+
+- name: Enable Apache2 rewrite and cgi modules
+  ansible.builtin.command: "a2enmod {{ item }}"
+  loop:
+    - rewrite
+    - cgi
+  changed_when: false
+  notify: Restart apache2
+
+- name: Configure Nagios plugin path ($USER1$) to Ubuntu nagios-plugins directory
+  ansible.builtin.lineinfile:
+    path: /usr/local/nagios/etc/resource.cfg
+    regexp: '^\$USER1\$='
+    line: '$USER1$=/usr/lib/nagios/plugins'
+  notify: Restart nagios
+
+- name: Create Nagios Web UI htpasswd credentials
+  ansible.builtin.command: >
+    htpasswd -cb /usr/local/nagios/etc/htpasswd.users
+    {{ nagios_admin_user }} {{ nagios_admin_password }}
+  no_log: true
+  changed_when: true
+
+- name: Deploy custom NRPE command definition for Nagios Core
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../templates/nagios_commands.cfg.j2"
+    dest: /usr/local/nagios/etc/objects/virasa_commands.cfg
+    mode: "0644"
+  notify: Restart nagios
+
+- name: Deploy Virasa application host and service monitoring definitions
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../templates/nagios_virasa_app.cfg.j2"
+    dest: /usr/local/nagios/etc/objects/virasa_app.cfg
+    mode: "0644"
+  notify: Restart nagios
+
+- name: Include Virasa commands and host definitions in nagios.cfg
+  ansible.builtin.lineinfile:
+    path: /usr/local/nagios/etc/nagios.cfg
+    line: "cfg_file=/usr/local/nagios/etc/objects/{{ item }}"
+    state: present
+  loop:
+    - virasa_commands.cfg
+    - virasa_app.cfg
+  notify: Restart nagios
+
+- name: Validate Nagios Core configuration
+  ansible.builtin.command: /usr/local/nagios/bin/nagios -v /usr/local/nagios/etc/nagios.cfg
+  changed_when: false
+
+- name: Ensure Apache2 and Nagios services are enabled and running
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - apache2
+    - nagios

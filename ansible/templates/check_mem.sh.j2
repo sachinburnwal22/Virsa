@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+WARN=80
+CRIT=90
+while getopts "w:c:" opt; do
+  case $opt in
+    w) WARN="$OPTARG" ;;
+    c) CRIT="$OPTARG" ;;
+    *) exit 3 ;;
+  esac
+done
+
+TOTAL_KB=$(awk '/MemTotal:/ {print $2}' /proc/meminfo)
+AVAIL_KB=$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)
+USED_KB=$((TOTAL_KB - AVAIL_KB))
+USED_PCT=$((USED_KB * 100 / TOTAL_KB))
+
+MSG="Memory usage is ${USED_PCT}% (${USED_KB}kB / ${TOTAL_KB}kB) | mem_used=${USED_PCT}%;${WARN};${CRIT};0;100"
+
+if [ "$USED_PCT" -ge "$CRIT" ]; then
+  echo "CRITICAL - $MSG"
+  exit 2
+elif [ "$USED_PCT" -ge "$WARN" ]; then
+  echo "WARNING - $MSG"
+  exit 1
+else
+  echo "OK - $MSG"
+  exit 0
+fi

@@ -1,0 +1,47 @@
+---
+- name: Install Nagios NRPE server and plugins
+  ansible.builtin.apt:
+    name:
+      - nagios-nrpe-server
+      - nagios-plugins
+      - nagios-plugins-basic
+      - nagios-plugins-standard
+    state: present
+    update_cache: true
+
+- name: Add nagios user to docker group for container health checks
+  ansible.builtin.user:
+    name: nagios
+    groups: docker
+    append: true
+  ignore_errors: true
+
+- name: Install custom NRPE check scripts
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../templates/{{ item.src }}"
+    dest: "/usr/lib/nagios/plugins/{{ item.dest }}"
+    mode: "0755"
+  loop:
+    - { src: "check_mem.sh.j2", dest: "check_mem.sh" }
+    - { src: "check_docker_container.sh.j2", dest: "check_docker_container.sh" }
+    - { src: "check_systemd_service.sh.j2", dest: "check_systemd_service.sh" }
+
+- name: Configure NRPE allowed_hosts for Nagios monitoring server
+  ansible.builtin.lineinfile:
+    path: /etc/nagios/nrpe.cfg
+    regexp: '^allowed_hosts='
+    line: "allowed_hosts=127.0.0.1,::1,{{ monitoring_allowed_ip }}"
+  notify: Restart nagios-nrpe-server
+
+- name: Deploy Virasa NRPE command definitions
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../templates/nrpe_virasa.cfg.j2"
+    dest: /etc/nagios/nrpe.d/virasa.cfg
+    mode: "0644"
+  notify: Restart nagios-nrpe-server
+
+- name: Ensure nagios-nrpe-server is enabled and running
+  ansible.builtin.systemd:
+    name: nagios-nrpe-server
+    state: started
+    enabled: true

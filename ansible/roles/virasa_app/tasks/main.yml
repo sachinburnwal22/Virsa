@@ -1,0 +1,33 @@
+---
+- name: Ensure Virasa application directory exists
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0755"
+
+- name: Clone or update Virasa repository
+  ansible.builtin.git:
+    repo: "{{ git_repo_url }}"
+    dest: "{{ app_dir }}"
+    version: "{{ git_branch }}"
+    force: true
+  become_user: "{{ ansible_user }}"
+
+- name: Build and start Virasa container using Docker Compose
+  ansible.builtin.command: docker compose up -d --build
+  args:
+    chdir: "{{ app_dir }}"
+  become_user: "{{ ansible_user }}"
+  register: compose_output
+  changed_when: "'Started' in compose_output.stderr or 'Built' in compose_output.stderr or 'Created' in compose_output.stderr"
+
+- name: Verify Virasa application responds with HTTP 200 on localhost
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ app_port }}/"
+    status_code: 200
+  register: app_health
+  retries: 10
+  delay: 3
+  until: app_health.status == 200

@@ -1,0 +1,62 @@
+---
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+
+- name: Remove default Nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Deploy Virasa Nginx reverse proxy configuration
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../templates/virasa_nginx.conf.j2"
+    dest: /etc/nginx/sites-available/virasa
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Enable Virasa Nginx site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/virasa
+    dest: /etc/nginx/sites-enabled/virasa
+    state: link
+  notify: Reload nginx
+
+- name: Validate Nginx configuration syntax
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Ensure Nginx service is enabled and running
+  ansible.builtin.systemd:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Install Certbot and Nginx plugin when HTTPS is enabled
+  ansible.builtin.apt:
+    name:
+      - certbot
+      - python3-certbot-nginx
+    state: present
+    update_cache: true
+  when: enable_https | bool and (domain_name | length > 0)
+
+- name: Obtain Let's Encrypt certificate and enable HTTP-to-HTTPS redirect
+  ansible.builtin.command: >
+    certbot --nginx --non-interactive --agree-tos
+    --email {{ certbot_email }}
+    -d {{ domain_name }}
+    --redirect
+  args:
+    creates: "/etc/letsencrypt/live/{{ domain_name }}/fullchain.pem"
+  when: enable_https | bool and (domain_name | length > 0) and (certbot_email | length > 0)
+
+- name: Ensure Certbot automatic renewal timer is enabled
+  ansible.builtin.systemd:
+    name: certbot.timer
+    state: started
+    enabled: true
+  when: enable_https | bool and (domain_name | length > 0)

@@ -1,0 +1,8 @@
+# Custom NRPE checks for Virasa Application Server
+command[check_load]=/usr/lib/nagios/plugins/check_load -r -w 1.5,1.2,1.0 -c 3.0,2.5,2.0
+command[check_disk_root]=/usr/lib/nagios/plugins/check_disk -w 20% -c 10% -p /
+command[check_mem]=/usr/lib/nagios/plugins/check_mem.sh -w 80 -c 90
+command[check_docker_service]=/usr/lib/nagios/plugins/check_systemd_service.sh docker
+command[check_nginx_service]=/usr/lib/nagios/plugins/check_systemd_service.sh nginx
+command[check_virasa_container]=/usr/lib/nagios/plugins/check_docker_container.sh virasa-web
+command[check_total_procs]=/usr/lib/nagios/plugins/check_procs -w 200 -c 300

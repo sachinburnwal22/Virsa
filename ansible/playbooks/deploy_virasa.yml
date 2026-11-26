@@ -1,0 +1,6 @@
+---
+- name: Deploy Virasa Next.js application via Docker Compose
+  hosts: app_servers
+  become: true
+  roles:
+    - virasa_app

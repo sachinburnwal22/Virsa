@@ -1,0 +1,6 @@
+---
+- name: Install and configure Nagios Core monitoring server
+  hosts: monitoring_servers
+  become: true
+  roles:
+    - nagios_server

@@ -1,0 +1,6 @@
+---
+# Copy this file to group_vars/vault.yml and encrypt it with:
+#   ansible-vault encrypt group_vars/vault.yml
+# Never commit unencrypted secrets to Git.
+
+vault_nagios_admin_password: "ReplaceWithStrongPassword!"

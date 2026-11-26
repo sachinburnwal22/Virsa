@@ -1,0 +1,6 @@
+---
+- name: Base setup and package updates for all Virasa servers
+  hosts: all
+  become: true
+  roles:
+    - common

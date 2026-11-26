@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CONTAINER="${1:-virasa-web}"
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "CRITICAL - docker CLI not found"
+  exit 2
+fi
+
+STATUS=$(docker inspect --format '{{.State.Status}}' "$CONTAINER" 2>/dev/null || echo "missing")
+HEALTH=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$CONTAINER" 2>/dev/null || echo "unknown")
+
+if [ "$STATUS" != "running" ]; then
+  echo "CRITICAL - Container $CONTAINER status is '$STATUS'"
+  exit 2
+elif [ "$HEALTH" = "unhealthy" ]; then
+  echo "CRITICAL - Container $CONTAINER is running but unhealthy"
+  exit 2
+elif [ "$HEALTH" = "starting" ]; then
+  echo "WARNING - Container $CONTAINER healthcheck is starting"
+  exit 1
+else
+  echo "OK - Container $CONTAINER is running (health: $HEALTH)"
+  exit 0
+fi

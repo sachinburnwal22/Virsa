@@ -1,0 +1,6 @@
+---
+nginx_server_name: "_"
+nrpe_port: 5666
+
+# Monitoring server private IP (set automatically from inventory hostvars when available)
+monitoring_allowed_ip: "{{ hostvars['virasa-monitoring']['private_ip'] | default('10.0.1.0/24') }}"

@@ -31,3 +31,17 @@ Thumbs.db
 # Optional: Ignore media in public (uncomment if needed)
 # public/images/
 # public/videos/
+
+# Terraform state, cache, and local variables
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!terraform.tfvars.example
+.terraform.lock.hcl
+
+# SSH keys and Ansible Vault secrets
+*.pem
+*.key
+*vault_pass*
+.ansible/

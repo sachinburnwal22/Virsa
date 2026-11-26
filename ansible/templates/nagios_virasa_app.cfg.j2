@@ -1,0 +1,97 @@
+{% set app_ip = hostvars['virasa-app']['private_ip'] | default(hostvars['virasa-app']['ansible_host']) %}
+define host {
+    use                     linux-server
+    host_name               virasa-app
+    alias                   Virasa Application Server
+    address                 {{ app_ip }}
+    max_check_attempts      5
+    check_period            24x7
+    notification_interval   30
+    notification_period     24x7
+}
+
+define service {
+    use                     generic-service
+    host_name               virasa-app
+    service_description     Virasa HTTP Availability
+    check_command           check_http!-p 80 -u /
+    check_interval          1
+    retry_interval          1
+    max_check_attempts      3
+}
+
+{% if enable_https | bool %}
+define service {
+    use                     generic-service
+    host_name               virasa-app
+    service_description     Virasa HTTPS Endpoint
+    check_command           check_http!-S -p 443 -u /
+    check_interval          2
+    retry_interval          1
+    max_check_attempts      3
+}
+{% endif %}
+
+define service {
+    use                     generic-service
+    host_name               virasa-app
+    service_description     SSH Service
+    check_command           check_ssh
+    check_interval          2
+}
+
+define service {
+    use                     generic-service
+    host_name               virasa-app
+    service_description     Network Ping RTT
+    check_command           check_ping!100.0,20%!500.0,60%
+    check_interval          1
+}
+
+define service {
+    use                     generic-service
+    host_name               virasa-app
+    service_description     CPU Load
+    check_command           check_nrpe!check_load
+    check_interval          1
+}
+
+define service {
+    use                     generic-service
+    host_name               virasa-app
+    service_description     Memory Utilization
+    check_command           check_nrpe!check_mem
+    check_interval          1
+}
+
+define service {
+    use                     generic-service
+    host_name               virasa-app
+    service_description     Root Disk Utilization
+    check_command           check_nrpe!check_disk_root
+    check_interval          5
+}
+
+define service {
+    use                     generic-service
+    host_name               virasa-app
+    service_description     Docker Daemon Service
+    check_command           check_nrpe!check_docker_service
+    check_interval          1
+}
+
+define service {
+    use                     generic-service
+    host_name               virasa-app
+    service_description     Virasa Container Health
+    check_command           check_nrpe!check_virasa_container
+    check_interval          1
+}
+
+define service {
+    use                     generic-service
+    host_name               virasa-app
+    service_description     Nginx Reverse Proxy Service
+    check_command           check_nrpe!check_nginx_service
+    check_interval          1
+}

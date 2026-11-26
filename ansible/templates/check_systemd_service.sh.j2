@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SERVICE="${1:?Service name required}"
+
+if systemctl is-active --quiet "$SERVICE"; then
+  echo "OK - Service '$SERVICE' is active (running)"
+  exit 0
+else
+  echo "CRITICAL - Service '$SERVICE' is NOT active"
+  exit 2
+fi

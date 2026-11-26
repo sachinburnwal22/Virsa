@@ -1,0 +1,6 @@
+---
+- name: Install and configure Nagios NRPE monitoring agent on application server
+  hosts: app_servers
+  become: true
+  roles:
+    - nagios_agent

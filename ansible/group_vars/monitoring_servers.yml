@@ -1,0 +1,8 @@
+---
+nagios_admin_user: nagiosadmin
+# Default fallback for syntax-check; override via Ansible Vault in group_vars/vault.yml
+nagios_admin_password: "{{ vault_nagios_admin_password | default('ChangeMeStrongPass123!') }}"
+
+nagios_core_version: "4.5.9"
+nagios_plugins_version: "2.4.11"
+nagios_nrpe_version: "4.1.3"

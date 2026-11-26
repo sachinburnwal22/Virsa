@@ -1,0 +1,24 @@
+---
+project_name: virasa
+app_port: 3000
+app_dir: /opt/virasa
+
+# Git repository settings (push your local branch before deploying from GitHub)
+git_repo_url: "https://github.com/sachinburnwal22/Virsa.git"
+git_branch: "gallery-section"
+
+# Domain / HTTPS settings (leave domain_name empty for public IP HTTP demonstration)
+domain_name: ""
+enable_https: false
+certbot_email: ""
+
+# Common Ubuntu packages
+common_packages:
+  - curl
+  - wget
+  - git
+  - unzip
+  - htop
+  - ca-certificates
+  - gnupg
+  - lsb-release

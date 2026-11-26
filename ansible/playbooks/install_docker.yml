@@ -1,0 +1,6 @@
+---
+- name: Install Docker Engine and Docker Compose on Virasa application server
+  hosts: app_servers
+  become: true
+  roles:
+    - docker
